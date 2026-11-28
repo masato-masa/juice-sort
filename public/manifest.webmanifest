@@ -8,7 +8,28 @@
   "theme_color": "#f6f5ef",
   "orientation": "portrait",
   "icons": [
-    { "src": "/juice-sort/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/juice-sort/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/juice-sort/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/juice-sort/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/juice-sort/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/juice-sort/",
+  "description": "試験管に重なった色のジュースを 1 色ずつにそろえるならびかえパズル。無料・登録不要でスマホで遊べます。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
   ]
 }
