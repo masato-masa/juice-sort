@@ -1,35 +1,9 @@
 // 管の絵と動き。SVG 1 枚の上に管を並べ、バネ（Spring）で持ち上げ・傾き・水面のゆれを動かす。
 // 水は「ワールド座標で水平な面」を、傾いた管の中でも面積が保たれるように切り出して描く。
+import { colorOf, symInk, symOf } from './palette.ts';
 import { CAP, cloneTubes, isComplete, pour, topRun, type Tubes } from '../sort.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
-
-// ---- 色と柄（色だけに頼らない: 各色に別の小さな形を水面近くに薄く重ねる） ----
-const COLORS = ['#ef5b5b', '#f6a03c', '#f4d24b', '#8bd04f', '#2fa77a', '#46c3d6', '#4a7de8', '#8e6ad8', '#f08ac0', '#a0724f'];
-const ORDER = [0, 6, 3, 2, 7, 5, 1, 8, 4, 9]; // 少ない色数でも見分けやすい順
-const star = (): string => {
-  let d = '';
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? 0.4 : 0.95;
-    const a = (-90 + i * 36) * (Math.PI / 180);
-    d += `${i ? 'L' : 'M'}${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
-  }
-  return d + 'Z';
-};
-const SYMBOLS = [
-  'M-.8 0a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0Z', // まる
-  'M0 -.9L.85 .65L-.85 .65Z', // さんかく
-  'M-.7 -.7H.7V.7H-.7Z', // しかく
-  'M0 -.95L.8 0L0 .95L-.8 0Z', // ひしがた
-  star(), // ほし
-  'M0 .85C-1.1 .1 -.9 -.8 -.35 -.7C-.1 -.65 0 -.45 0 -.3C0 -.45 .1 -.65 .35 -.7C.9 -.8 1.1 .1 0 .85Z', // ハート
-  'M-.25 -.85H.25V-.25H.85V.25H.25V.85H-.25V.25H-.85V-.25H-.25Z', // プラス
-  'M-.75 -.45L-.45 -.75L0 -.3L.45 -.75L.75 -.45L.3 0L.75 .45L.45 .75L0 .3L-.45 .75L-.75 .45L-.3 0Z', // ばつ
-  'M-.8 0a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0ZM-.4 0a.4 .4 0 1 1 .8 0a.4 .4 0 1 1 -.8 0Z', // わっか
-  'M-.85 -.55H.85V-.25H-.85ZM-.85 .25H.85V.55H-.85Z', // 2 ほん線
-];
-export const colorOf = (c: number): string => COLORS[ORDER[c]!]!;
-const symOf = (c: number): string => SYMBOLS[ORDER[c]!]!;
 
 // ---- バネ ----
 class Spring {
@@ -289,7 +263,7 @@ export class BoardView {
       `<g clip-path="url(#jc${i})"><g class="liq">${[3, 2, 1, 0].map(() => '<path class="layer"/>').join('')}</g>` +
       `<g class="syms">${[0, 1, 2, 3].map(() => '<path class="sym"/>').join('')}</g>` +
       `<rect class="shine" x="${f1(tw * 0.17)}" y="${f1(th * 0.07)}" width="${f1(tw * 0.1)}" height="${f1(th * 0.62)}" rx="${f1(tw * 0.05)}"/>` +
-      `<rect class="shine2" x="${f1(tw * 0.78)}" y="${f1(th * 0.12)}" width="${f1(tw * 0.045)}" height="${f1(th * 0.3)}" rx="${f1(tw * 0.02)}"/></g>` +
+      `</g>` +
       `<path class="glass" d="${open}"/>` +
       `<rect class="rim" x="-2.5" y="-3.5" width="${f1(tw + 5)}" height="6" rx="3"/>` +
       `<g class="cork" display="none"><rect x="${f1(-tw * 0.37)}" y="${f1(-u * 0.55)}" width="${f1(tw * 0.74)}" height="${f1(u * 0.8)}" rx="${f1(tw * 0.14)}"/>` +
@@ -309,8 +283,8 @@ export class BoardView {
       y,
       vis: layersOf(this.tubes[i]!),
       lift: new Spring(0, 380, 22),
-      e: new Spring(0, 260, 30),
-      rot: new Spring(0, 200, 20),
+      e: new Spring(0, 420, 37),
+      rot: new Spring(0, 380, 31),
       sx: new Spring(0, 520, 15),
       corkY: new Spring(0, 300, 14),
       corkR: new Spring(0, 260, 9),
@@ -378,8 +352,9 @@ export class BoardView {
       if (a > 0.02 && L.a >= 0.55) {
         const cy = th - Math.max(mid, prev + Math.min(L.a * 0.5, 0.5)) * u;
         sym.setAttribute('d', symOf(L.c));
+        sym.setAttribute('fill', symInk(L.c));
         sym.setAttribute('transform', `translate(${f1(tw / 2)} ${f1(cy)}) scale(${f1(Math.min(tw * 0.2, u * 0.34))})`);
-        sym.setAttribute('opacity', String(0.5 * a));
+        sym.setAttribute('opacity', String(0.55 * a));
         sym.removeAttribute('display');
       } else sym.setAttribute('display', 'none');
     }
@@ -478,7 +453,7 @@ export class BoardView {
       const topB = tb.vis[tb.vis.length - 1];
       const b0 = topB && topB.c === c ? topB.a : 0;
       if (!(topB && topB.c === c)) tb.vis.push({ c, a: 0 });
-      const dur = 0.2 + 0.17 * k;
+      const dur = 0.14 + 0.12 * k;
       this.job = { a, b, k, c, s, phase: 'go', t: 0, p: 0, dur, a0, b0, res };
       ta.e.t = 1;
       this.setTilt(ta, this.volume(ta));
@@ -519,7 +494,7 @@ export class BoardView {
       const tb = this.tvs[job.b]!;
       job.t += dt;
       if (job.phase === 'go') {
-        if (job.t > 0.16 && Math.abs(ta.e.x - 1) < 0.07 && Math.abs(ta.rot.x - ta.rot.t) < 8) {
+        if (job.t > 0.08 && Math.abs(ta.e.x - 1) < 0.12 && Math.abs(ta.rot.x - ta.rot.t) < 12) {
           job.phase = 'pour';
           job.t = 0;
           const bv = this.volume(tb);
@@ -559,7 +534,7 @@ export class BoardView {
           if (isComplete(this.tubes[job.b]!) && !tb.corked) this.cork(tb);
         }
       } else {
-        if (job.t > 0.12 && ta.e.x < 0.03 && Math.abs(ta.rot.x) < 1.2) {
+        if (job.t > 0.05 && ta.e.x < 0.04 && Math.abs(ta.rot.x) < 2.5) {
           ta.e.x = 0;
           ta.rot.x = 0;
           ta.e.v = 0;
@@ -640,7 +615,7 @@ export function tubeSvg(tube: number[], uid: string, opts: { corked?: boolean } 
     cum += L.a;
     const y = th - cum * u;
     liq = `<rect x="0" y="${f1(y)}" width="${tw}" height="${f1(th - y)}" fill="${colorOf(L.c)}"/>` + liq;
-    sym += `<path d="${symOf(L.c)}" transform="translate(${tw / 2} ${f1(th - (cum - L.a / 2) * u)}) scale(${f1(u * 0.34)})" fill="#fff" opacity=".5"/>`;
+    sym += `<path d="${symOf(L.c)}" transform="translate(${tw / 2} ${f1(th - (cum - L.a / 2) * u)}) scale(${f1(u * 0.34)})" fill="${symInk(L.c)}" opacity=".55"/>`;
   }
   return (
     `<svg class="tube-svg" viewBox="-6 -${f1(u * 0.9)} ${tw + 12} ${f1(th + u * 0.9 + 8)}" aria-hidden="true">` +

@@ -1,4 +1,4 @@
-import { getLevel, nextLevelId, starsOf, tubesOf } from '../../levels.ts';
+import { getLevel, nextLevelId, tubesOf } from '../../levels.ts';
 import { isComplete, isSolved, legalMoves, pourAmount } from '../../sort.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -47,7 +47,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="status-bar">
           <span class="stat"><span class="stat-label">てすう</span><span class="stat-num moves">0</span></span>
           <span class="stat"><span class="stat-label">さいたん</span><span class="stat-num">${level.par}</span></span>
-          <span class="stat stars-now"></span>
         </div>
       </header>
       <div class="board-wrap">
@@ -75,7 +74,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const view = new BoardView(q('.board-host'), tubesOf(level));
   const toastEl = q('.toast');
   const movesEl = q('.moves');
-  const starsEl = q('.stars-now');
   const msg = q('.game-message');
   const retryBtn = q('.retry-btn');
   if (!next) q('.next-btn').setAttribute('hidden', '');
@@ -85,7 +83,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
 
   const refresh = (): void => {
     movesEl.textContent = String(moves);
-    starsEl.innerHTML = stars(starsOf(moves, level.par));
   };
   refresh();
 
@@ -110,7 +107,23 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     view.select(i);
   };
 
-  async function tap(i: number): Promise<void> {
+  /** 注いでいる間のタップは 2 回（1 手ぶん）まで覚えておき、終わったらすぐ順に処理する。 */
+  const pending: number[] = [];
+  function tap(i: number): void {
+    if (cleared || !msg.hidden) return;
+    if (busy) {
+      if (pending.length < 2) pending.push(i);
+      return;
+    }
+    void tapNow(i);
+  }
+
+  async function tapNow(i: number): Promise<void> {
+    await tapCore(i);
+    if (!disposed && !busy && !cleared && pending.length) void tapNow(pending.shift()!);
+  }
+
+  async function tapCore(i: number): Promise<void> {
     if (busy || cleared || !msg.hidden) return;
     view.mark(null, null);
     const t = view.tubes[i]!;
@@ -187,7 +200,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     sfx.hint();
     setSel(r.move[0]);
     view.mark(r.move[0], r.move[1]);
-    toast(r.optimal ? 'この管から、ひかる管へ' : 'この管から、ひかる管へ（さいたんとは かぎりません）', 2600);
+    hideToast();
   }
 
   const onClick = (ev: Event): void => {
@@ -205,7 +218,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   const onDown = (ev: PointerEvent): void => {
     const g = (ev.target as Element).closest<SVGElement>('.tube');
-    if (g) void tap(Number(g.dataset.i));
+    if (g) tap(Number(g.dataset.i));
   };
   root.addEventListener('click', onClick);
   const host = q('.board-host');

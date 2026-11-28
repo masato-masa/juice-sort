@@ -1,4 +1,3 @@
-import { ALL_LEVELS } from '../../levels.ts';
 import { iconGear } from '../icons.ts';
 import { openDevSheet, openSettingsSheet } from '../sheets.ts';
 import { tubeSvg } from '../tubeview.ts';
@@ -27,12 +26,10 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
         <div class="home">
           <div class="home-hero" aria-hidden="true">${art()}</div>
           <h1 class="home-title">ジュースならべ</h1>
-          <p class="home-sub">いろを ひとつに そろえよう</p>
           <div class="home-buttons">
             <button class="home-btn primary resume-btn" type="button">${total > 0 ? 'つづきから' : 'はじめる'}</button>
             <button class="home-btn select-btn" type="button">ステージをえらぶ</button>
           </div>
-          <p class="home-progress">クリア ${total} / ${ALL_LEVELS.length} ・ ★ ${store.starTotal()}</p>
         </div>
         <button class="dev-pill" type="button">テスト用</button>
       </div>`;

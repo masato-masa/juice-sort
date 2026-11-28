@@ -1,6 +1,8 @@
 import { ALL_LEVELS, starsOf } from '../levels.ts';
+import { LEGACY_V1 } from './legacy.ts';
 
-const KEY = 'juicesort:v1';
+const KEY = 'juicesort:v2';
+const KEY_V1 = 'juicesort:v1';
 type Rec = { best: number; stars: 1 | 2 | 3 };
 
 /** 保存できない環境（プライベートモードなど）でも落ちないように、メモリへ逃がす。 */
@@ -36,8 +38,26 @@ export class Progress {
       const raw = kv.get(KEY);
       const p = raw ? (JSON.parse(raw) as Record<string, Rec>) : {};
       if (p && typeof p === 'object') this.data = p;
+      if (!raw) this.migrateV1();
     } catch {
       this.data = {};
+    }
+  }
+  /** v1（面の並びを難しさ順に作り直す前）の記録を移す。同じ盤が新しい面にあれば ★ ごと、無ければ「その番号まで進んだ」ことだけ（★1）を残す。 */
+  private migrateV1(): void {
+    try {
+      const raw = kv.get(KEY_V1);
+      if (!raw) return;
+      const old = JSON.parse(raw) as Record<string, Rec>;
+      const byBoard = new Map(ALL_LEVELS.map((l) => [[...l.tubes].sort().join('|'), l.id]));
+      for (const [id, rec] of Object.entries(old)) {
+        const to = byBoard.get(LEGACY_V1[id] ?? '');
+        if (to) this.data[to] = rec;
+        else if (ALL_LEVELS.some((l) => l.id === id) && !this.data[id]) this.data[id] = { best: 99, stars: 1 };
+      }
+      this.save();
+    } catch {
+      /* 読めなければ新規として始める */
     }
   }
   private save(): void {

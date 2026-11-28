@@ -4,6 +4,8 @@
 //   ・A* の最短手数 = 記録した par、解を注ぎ直すとそろう
 //   ・別実装（枝刈りなしの深さ制限探索）で「par − 1 手では解けない」「par 手なら解ける」
 //   ・でたらめ遊びの成功率（rate）が再現する
+//   ・人間風プレイ（scripts/human.ts）の難しさ S が再現し、40 面を通して前の面以上（単調）、ワールドの平均も増える
+//   ・色覚: 10 色が 3 型（P・D・T）のシミュレーションでも ΔE2000 ≥ 10 で離れる
 //   ・ヒントだけで最後まで進める（手数 = par、各ヒントで残りの最短が 1 ずつ減る）
 //   ・対照実験: 行き止まりの盤を「解けない」と言い切れること
 import data from '../src/levels.json' with { type: 'json' };
@@ -24,6 +26,9 @@ import {
   type Tubes,
 } from '../src/sort.ts';
 import { candidate, levelSeed, PER_WORLD, rateOf, WORLDS } from './gen-levels.ts';
+import { humanStat } from './human.ts';
+import { worst } from './cvd.ts';
+import { COLORS, ORDER } from '../src/ui/palette.ts';
 
 const SEG = (t: Tubes): number => t.reduce((n, v) => n + v.reduce((m, c, i) => m + (i === 0 || c !== v[i - 1] ? 1 : 0), 0), 0);
 
@@ -79,7 +84,9 @@ function reachable(start: Tubes, limit: number, colors: number): boolean {
 
 let ng = 0;
 const t0 = Date.now();
-const stat = { shape: 0, repro: 0, par: 0, alt: 0, rate: 0, hint: 0 };
+const stat = { shape: 0, repro: 0, par: 0, alt: 0, rate: 0, hint: 0, human: 0, mono: 0 };
+let prevS = -1;
+const worldMeans: number[] = [];
 const seen = new Set<string>();
 let n = 0;
 let tubesMax = 0;
@@ -87,7 +94,7 @@ let parMax = 0;
 let nodesMax = 0;
 data.forEach((w, wi) => {
   const spec = WORLDS[wi]!;
-  let prevPar = 0;
+  const sums: number[] = [];
   if (w.levels.length !== PER_WORLD) {
     console.log(`NG W${wi + 1}: 面の数 ${w.levels.length}`);
     ng++;
@@ -131,8 +138,17 @@ data.forEach((w, wi) => {
     if (r.moves && r.moves.length === l.par && replay) stat.par++;
     else problems.push(`A* の最短 ${r.moves?.length ?? '解なし'} ≠ par ${l.par}`);
     parMax = Math.max(parMax, l.par);
-    if (l.par < prevPar) problems.push(`par が前の面より小さい（${prevPar} → ${l.par}）`);
-    prevPar = l.par;
+    // 人間風プレイの難しさ
+    {
+      const h = humanStat(t, l.par);
+      const g = l.human;
+      if (g && Math.abs(h.score - g.score) < 0.002 && Math.abs(h.rate - g.rate) < 0.002) stat.human++;
+      else problems.push(`人間風プレイの結果が再現しない（${h.score.toFixed(2)} ≠ ${g?.score}）`);
+      if (h.score >= prevS) stat.mono++;
+      else problems.push(`難しさが前の面より下がる（${prevS.toFixed(1)} → ${h.score.toFixed(1)}）`);
+      prevS = h.score;
+      sums.push(h.score);
+    }
     // 別実装
     const colors = spec.colors;
     if (reachable(t, l.par, colors) && !reachable(t, l.par - 1, colors)) stat.alt++;
@@ -164,9 +180,22 @@ data.forEach((w, wi) => {
       console.log(`NG ${l.id}: ${problems.join(' / ')}`);
     }
   });
+  worldMeans.push(sums.reduce((a, b) => a + b, 0) / sums.length);
 });
+worldMeans.forEach((m, i) => {
+  if (i > 0 && m <= worldMeans[i - 1]!) {
+    console.log(`NG W${i + 1} の難しさの平均が前のワールド以下（${worldMeans[i - 1]!.toFixed(1)} → ${m.toFixed(1)}）`);
+    ng++;
+  }
+});
+// 色覚
+const cvd = worst(COLORS, ORDER, 10, 10);
+if (cvd.low.length) {
+  console.log(`NG 色覚: ΔE2000 < 10 の組 ${cvd.low.length}（${cvd.low.map((x) => `${x.type} 色${x.i}-色${x.j} ${x.de.toFixed(1)}`).join(', ')}）`);
+  ng++;
+}
 console.log(
-  `${n} 面  形 ${stat.shape}/${n}  シード再現 ${stat.repro}/${n}  par=A*最短 ${stat.par}/${n}  別実装一致 ${stat.alt}/${n}  rate再現 ${stat.rate}/${n}  ヒント完走 ${stat.hint}/${n}` +
+  `${n} 面  形 ${stat.shape}/${n}  シード再現 ${stat.repro}/${n}  par=A*最短 ${stat.par}/${n}  別実装一致 ${stat.alt}/${n}  rate再現 ${stat.rate}/${n}  ヒント完走 ${stat.hint}/${n}  人間風再現 ${stat.human}/${n}  難しさ単調 ${stat.mono}/${n}  ワールド平均S [${worldMeans.map((m) => m.toFixed(0)).join(' ')}]  色覚最小ΔE P ${cvd.min['P']!.toFixed(1)} D ${cvd.min['D']!.toFixed(1)} T ${cvd.min['T']!.toFixed(1)}` +
     `  最大管 ${tubesMax} 本  最大 par ${parMax}  最大 A* ノード ${nodesMax}  NG ${ng}（${Date.now() - t0}ms）`,
 );
 process.exit(ng ? 1 : 0);

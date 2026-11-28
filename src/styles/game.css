@@ -14,9 +14,6 @@
 .game-screen .footer {
   gap: 24px;
 }
-.status-bar .stars-now {
-  letter-spacing: 1px;
-}
 
 .board-wrap {
   position: relative;
@@ -55,13 +52,6 @@
 .tube .shine {
   fill: #fff;
   opacity: 0.55;
-}
-.tube .shine2 {
-  fill: #fff;
-  opacity: 0.35;
-}
-.tube .sym {
-  fill: #fff;
 }
 .tube .cork rect {
   fill: #d8b38a;

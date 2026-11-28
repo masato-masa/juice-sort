@@ -13,12 +13,12 @@ export function renderSelect(root: HTMLElement, deps: Deps): () => void {
         const num = l.id.split('-')[1];
         return `<button class="level-card${open ? '' : ' locked'}${stars === 3 ? ' perfect' : ''}" type="button" data-level="${l.id}"${open ? '' : ' aria-disabled="true"'}>
             <span class="level-num">${num}</span>
-            <span class="level-stars">${open ? [0, 1, 2].map((i) => `<span class="star${i < stars ? ' on' : ''}">★</span>`).join('') : '<span class="lock">🔒</span>'}</span>
+            <span class="level-stars"${open ? '' : ' style="visibility:hidden"'}>${[0, 1, 2].map((i) => `<span class="star${open && i < stars ? ' on' : ''}">★</span>`).join('')}</span>
           </button>`;
       })
       .join('');
     return `<section class="world">
-      <h2 class="world-head"><span class="world-name">${w.id} ${w.name}</span><span class="world-stars">管 ${w.colors + w.empties} ・ 色 ${w.colors} ・ ★ ${got}/${w.levels.length * 3}</span></h2>
+      <h2 class="world-head"><span class="world-name">${w.id} ${w.name}</span><span class="world-stars">★ ${got}/${w.levels.length * 3}</span></h2>
       <div class="level-grid">${cards}</div>
     </section>`;
   }).join('');

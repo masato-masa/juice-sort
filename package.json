@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types scripts/audit.ts",
     "levels": "node --experimental-strip-types scripts/gen-levels.ts",
+    "cvd": "node --experimental-strip-types scripts/cvd.ts",
     "deploy": "node scripts/deploy-pages.mjs"
   },
   "devDependencies": {
